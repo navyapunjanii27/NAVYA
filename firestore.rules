@@ -1,0 +1,224 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'navyapunjanii27@gmail.com'
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isNonEmptyString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidSlug(slug) {
+      return slug is string && slug.size() >= 2 && slug.size() <= 180 && slug.matches('^[a-z0-9-]+$');
+    }
+
+    function isValidPortfolioProject(data) {
+      return data.keys().hasAll([
+        'title', 'slug', 'category', 'projectType', 'clientOrContext',
+        'summary', 'challenge', 'solution', 'beforeState', 'afterState',
+        'deliverables', 'coverImage', 'featured', 'createdBy', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'title', 'slug', 'category', 'projectType', 'clientOrContext',
+        'summary', 'challenge', 'solution', 'beforeState', 'afterState',
+        'deliverables', 'coverImage', 'featured', 'createdBy', 'createdAt', 'updatedAt'
+      ])
+      && isNonEmptyString(data.title, 2, 140)
+      && isValidSlug(data.slug)
+      && data.category in ['Brand Identity', 'Social Media Campaigns', 'Website Design', 'Digital Marketing']
+      && data.projectType in ['concept', 'client']
+      && isNonEmptyString(data.clientOrContext, 2, 120)
+      && isNonEmptyString(data.summary, 10, 400)
+      && isNonEmptyString(data.challenge, 10, 1200)
+      && isNonEmptyString(data.solution, 10, 1200)
+      && isOptionalString(data.beforeState, 600)
+      && isOptionalString(data.afterState, 600)
+      && data.deliverables is list
+      && data.deliverables.size() <= 10
+      && (data.deliverables.size() == 0 || (data.deliverables[0] is string && data.deliverables[0].size() <= 120))
+      && isOptionalString(data.coverImage, 500)
+      && data.featured is bool
+      && isNonEmptyString(data.createdBy, 1, 128)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidBlogPost(data) {
+      return data.keys().hasAll([
+        'title', 'slug', 'excerpt', 'content', 'category', 'tags',
+        'coverImage', 'readingTimeMinutes', 'publishedDate', 'featured',
+        'seoTitle', 'seoDescription', 'authorName', 'createdBy', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'title', 'slug', 'excerpt', 'content', 'category', 'tags',
+        'coverImage', 'readingTimeMinutes', 'publishedDate', 'featured',
+        'seoTitle', 'seoDescription', 'authorName', 'createdBy', 'createdAt', 'updatedAt'
+      ])
+      && isNonEmptyString(data.title, 3, 160)
+      && isValidSlug(data.slug)
+      && isNonEmptyString(data.excerpt, 10, 400)
+      && isNonEmptyString(data.content, 40, 20000)
+      && data.category in ['Digital Marketing', 'Social Media Marketing', 'Branding', 'SEO', 'Content Creation', 'Generative AI']
+      && data.tags is list
+      && data.tags.size() <= 8
+      && (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 40))
+      && isOptionalString(data.coverImage, 500)
+      && data.readingTimeMinutes is number
+      && data.readingTimeMinutes >= 1
+      && data.readingTimeMinutes <= 60
+      && isNonEmptyString(data.publishedDate, 4, 40)
+      && data.featured is bool
+      && isOptionalString(data.seoTitle, 160)
+      && isOptionalString(data.seoDescription, 320)
+      && isNonEmptyString(data.authorName, 2, 80)
+      && isNonEmptyString(data.createdBy, 1, 128)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidEnquiry(data) {
+      return data.keys().hasAll([
+        'name', 'email', 'company', 'serviceInterest', 'budgetRange', 'message', 'status', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'name', 'email', 'company', 'serviceInterest', 'budgetRange', 'message', 'status', 'createdAt'
+      ])
+      && isNonEmptyString(data.name, 2, 100)
+      && data.email is string
+      && data.email.size() >= 5
+      && data.email.size() <= 160
+      && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+      && isOptionalString(data.company, 120)
+      && data.serviceInterest in [
+        'Social Media Marketing',
+        'Branding & Creative Design',
+        'Website Design',
+        'SEO & Content Strategy',
+        'Full-Stack Growth Retainer',
+        'General Enquiry'
+      ]
+      && isOptionalString(data.budgetRange, 80)
+      && isNonEmptyString(data.message, 10, 2000)
+      && data.status in ['new', 'reviewed', 'responded', 'archived']
+      && data.createdAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt'])
+      && data.keys().hasOnly(['email', 'role', 'createdAt'])
+      && isNonEmptyString(data.email, 5, 160)
+      && data.role == 'admin'
+      && data.createdAt is timestamp;
+    }
+
+    match /portfolioProjects/{projectId} {
+      allow get: if isValidId(projectId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(projectId)
+        && isValidPortfolioProject(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(projectId)
+        && isValidPortfolioProject(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'slug', 'category', 'projectType', 'clientOrContext',
+          'summary', 'challenge', 'solution', 'beforeState', 'afterState',
+          'deliverables', 'coverImage', 'featured', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(projectId);
+    }
+
+    match /blogPosts/{postId} {
+      allow get: if isValidId(postId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(postId)
+        && isValidBlogPost(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(postId)
+        && isValidBlogPost(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'slug', 'excerpt', 'content', 'category', 'tags',
+          'coverImage', 'readingTimeMinutes', 'publishedDate', 'featured',
+          'seoTitle', 'seoDescription', 'authorName', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(postId);
+    }
+
+    match /enquiries/{enquiryId} {
+      allow get: if isAdmin() && isValidId(enquiryId);
+      allow list: if isAdmin();
+      allow create: if isValidId(enquiryId)
+        && isValidEnquiry(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(enquiryId)
+        && isValidEnquiry(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isAdmin() && isValidId(enquiryId);
+    }
+
+    match /admins/{uid} {
+      allow get: if isVerifiedUser() && (request.auth.uid == uid || isAdmin()) && isValidId(uid);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(uid)
+        && isValidAdminUser(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+  }
+}

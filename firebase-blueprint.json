@@ -1,0 +1,85 @@
+{
+  "entities": {
+    "PortfolioProject": {
+      "title": "PortfolioProject",
+      "description": "A showcase case study or concept project in the Growfluence portfolio.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 160, "pattern": "^[a-z0-9-]+$" },
+        "category": { "type": "string", "enum": ["Brand Identity", "Social Media Campaigns", "Website Design", "Digital Marketing"] },
+        "projectType": { "type": "string", "enum": ["concept", "client"] },
+        "clientOrContext": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "summary": { "type": "string", "minLength": 10, "maxLength": 400 },
+        "challenge": { "type": "string", "minLength": 10, "maxLength": 1200 },
+        "solution": { "type": "string", "minLength": 10, "maxLength": 1200 },
+        "beforeState": { "type": "string", "maxLength": 600 },
+        "afterState": { "type": "string", "maxLength": 600 },
+        "deliverables": { "type": "array", "description": "List of up to 10 project deliverables." },
+        "coverImage": { "type": "string", "maxLength": 500 },
+        "featured": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "slug", "category", "projectType", "clientOrContext", "summary", "challenge", "solution", "beforeState", "afterState", "deliverables", "coverImage", "featured", "createdBy", "createdAt", "updatedAt"]
+    },
+    "BlogPost": {
+      "title": "BlogPost",
+      "description": "An editorial article published on the Growfluence blog.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 180, "pattern": "^[a-z0-9-]+$" },
+        "excerpt": { "type": "string", "minLength": 10, "maxLength": 400 },
+        "content": { "type": "string", "minLength": 40, "maxLength": 20000 },
+        "category": { "type": "string", "enum": ["Digital Marketing", "Social Media Marketing", "Branding", "SEO", "Content Creation", "Generative AI"] },
+        "tags": { "type": "array", "description": "Up to 8 article tags." },
+        "coverImage": { "type": "string", "maxLength": 500 },
+        "readingTimeMinutes": { "type": "number" },
+        "publishedDate": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "featured": { "type": "boolean" },
+        "seoTitle": { "type": "string", "maxLength": 160 },
+        "seoDescription": { "type": "string", "maxLength": 320 },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "slug", "excerpt", "content", "category", "tags", "coverImage", "readingTimeMinutes", "publishedDate", "featured", "seoTitle", "seoDescription", "authorName", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Enquiry": {
+      "title": "Enquiry",
+      "description": "A project or service enquiry submitted through the Contact Us page.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160, "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$" },
+        "company": { "type": "string", "maxLength": 120 },
+        "serviceInterest": { "type": "string", "enum": ["Social Media Marketing", "Branding & Creative Design", "Website Design", "SEO & Content Strategy", "Full-Stack Growth Retainer", "General Enquiry"] },
+        "budgetRange": { "type": "string", "maxLength": 80 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["new", "reviewed", "responded", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "company", "serviceInterest", "budgetRange", "message", "status", "createdAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized Growfluence studio administrator record.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/portfolioProjects/{projectId}": { "schema": { "$ref": "#/entities/PortfolioProject" }, "description": "Publicly readable portfolio projects managed exclusively by verified Growfluence admins." },
+    "/blogPosts/{postId}": { "schema": { "$ref": "#/entities/BlogPost" }, "description": "Publicly readable editorial blog posts managed exclusively by verified Growfluence admins." },
+    "/enquiries/{enquiryId}": { "schema": { "$ref": "#/entities/Enquiry" }, "description": "Visitor-submitted contact enquiries. Public create with strict validation; PII read/update/delete restricted to admins." },
+    "/admins/{uid}": { "schema": { "$ref": "#/entities/AdminUser" }, "description": "Admin role directory for Growfluence studio management." }
+  }
+}
